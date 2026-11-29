@@ -13,12 +13,12 @@ const errorHandler_1 = require("./middleware/errorHandler");
 const auth_routes_1 = __importDefault(require("./routes/auth.routes"));
 const user_routes_1 = __importDefault(require("./routes/user.routes"));
 const student_routes_1 = __importDefault(require("./routes/student.routes"));
-const parent_routes_1 = __importDefault(require("./routes/parent.routes"));
-const parentStudentLink_routes_1 = __importDefault(require("./routes/parentStudentLink.routes"));
-const mark_routes_1 = __importDefault(require("./routes/mark.routes"));
 const incident_routes_1 = __importDefault(require("./routes/incident.routes"));
+const rule_routes_1 = __importDefault(require("./routes/rule.routes"));
+const sanction_routes_1 = __importDefault(require("./routes/sanction.routes"));
 const permissionRequest_routes_1 = __importDefault(require("./routes/permissionRequest.routes"));
 const notification_routes_1 = __importDefault(require("./routes/notification.routes"));
+const attendance_routes_1 = __importDefault(require("./routes/attendance.routes"));
 const auditLog_routes_1 = __importDefault(require("./routes/auditLog.routes"));
 function createApp() {
     const app = (0, express_1.default)();
@@ -27,7 +27,9 @@ function createApp() {
     // Security middleware
     app.use((0, helmet_1.default)());
     app.use((0, cors_1.default)({
-        origin: config_1.config.corsOrigin,
+        origin: 'http://localhost:5173',
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
         credentials: true,
     }));
     // Body parsing
@@ -43,12 +45,12 @@ function createApp() {
     app.use('/api/auth', auth_routes_1.default);
     app.use('/api/users', user_routes_1.default);
     app.use('/api/students', student_routes_1.default);
-    app.use('/api/parents', parent_routes_1.default);
-    app.use('/api/parent-student-links', parentStudentLink_routes_1.default);
-    app.use('/api/marks', mark_routes_1.default);
     app.use('/api/incidents', incident_routes_1.default);
-    app.use('/api/permission-requests', permissionRequest_routes_1.default);
+    app.use('/api/rules', rule_routes_1.default);
+    app.use('/api/sanctions', sanction_routes_1.default);
+    app.use('/api/permissions', permissionRequest_routes_1.default);
     app.use('/api/notifications', notification_routes_1.default);
+    app.use('/api/attendance', attendance_routes_1.default);
     app.use('/api/audit-logs', auditLog_routes_1.default);
     // 404 handler
     app.use(errorHandler_1.notFound);

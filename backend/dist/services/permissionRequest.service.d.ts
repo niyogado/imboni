@@ -1,22 +1,23 @@
-import { type PermissionRequestWithDetails } from '../repositories/permissionRequest.repository';
+import { type StudentPermissionWithDetails } from '../repositories/permissionRequest.repository';
 export declare class PermissionRequestService {
     create(data: {
         studentId: number;
-        reason: string;
-        startDate: Date;
-        expectedReturnDate: Date;
-        requesterId: number;
-    }, actorId: number): Promise<PermissionRequestWithDetails>;
-    getById(id: number): Promise<PermissionRequestWithDetails | null>;
-    listForParent(studentId: number, parentId: number): Promise<PermissionRequestWithDetails[]>;
-    listPending(): Promise<PermissionRequestWithDetails[]>;
+        permissionType: 'GENERAL' | 'MEDICAL';
+        reason?: string;
+        destination?: string;
+        grantedById: number;
+        departureDate?: Date;
+        returnDate?: Date;
+    }, actorId: number): Promise<StudentPermissionWithDetails>;
+    getById(id: number): Promise<StudentPermissionWithDetails | null>;
+    listPending(): Promise<StudentPermissionWithDetails[]>;
     list(filters?: {
         status?: string;
         studentId?: number;
-    }): Promise<PermissionRequestWithDetails[]>;
-    approve(id: number, actorId: number, decisionReason?: string): Promise<PermissionRequestWithDetails>;
-    reject(id: number, actorId: number, decisionReason?: string): Promise<PermissionRequestWithDetails>;
-    cancel(id: number, actorId: number): Promise<PermissionRequestWithDetails>;
+    }): Promise<StudentPermissionWithDetails[]>;
+    approve(id: number, actorId: number, decisionReason?: string): Promise<StudentPermissionWithDetails>;
+    reject(id: number, actorId: number, decisionReason?: string): Promise<StudentPermissionWithDetails>;
+    cancel(id: number, actorId: number, decisionReason?: string): Promise<StudentPermissionWithDetails>;
 }
 export declare const permissionRequestService: PermissionRequestService;
 //# sourceMappingURL=permissionRequest.service.d.ts.map

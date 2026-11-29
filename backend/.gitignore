@@ -1,2 +1,5 @@
 .env
 node_modules/
+.qodo/
+output.txt
+test_output

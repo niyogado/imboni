@@ -69,3 +69,33 @@ export function optionalAuthenticate(req: Request, res: Response, next: NextFunc
 
   next();
 }
+
+export function authorize(...allowedRoles: AuthUser['role'][]) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const authReq = req as unknown as AuthRequest;
+
+    // Check whether the user is authenticated
+    if (!authReq.user) {
+      res.status(401).json({
+        error: {
+          code: 'UNAUTHENTICATED',
+          message: 'Authentication required',
+        },
+      });
+      return;
+    }
+
+    // Check whether the user has the required role
+    if (!allowedRoles.includes(authReq.user.role)) {
+      res.status(403).json({
+        error: {
+          code: 'FORBIDDEN',
+          message: 'You do not have permission to perform this action',
+        },
+      });
+      return;
+    }
+
+    next();
+  };
+}

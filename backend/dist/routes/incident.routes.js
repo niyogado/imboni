@@ -10,7 +10,7 @@ router.post('/', auth_1.authenticate, (0, rbac_1.authorize)('TEACHER', 'DISCIPLI
 // Get incident by ID
 router.get('/:id', auth_1.authenticate, (0, rbac_1.authorize)('TEACHER', 'DISCIPLINE_STAFF', 'HEADMASTER', 'ADMINISTRATOR', 'PARENT'), (req, res, next) => incident_controller_1.incidentController.getById(req, res, next));
 // List incidents for parent (parent sees only approved incidents of linked children)
-router.get('/students/:studentId', auth_1.authenticate, (0, rbac_1.authorize)('PARENT', 'TEACHER', 'DISCIPLINE_STAFF', 'HEADMASTER', 'ADMINISTRATOR'), (req, res, next) => incident_controller_1.incidentController.listForParent(req, res, next));
+router.get('/students/:studentId', auth_1.authenticate, (0, rbac_1.authorize)('TEACHER', 'DISCIPLINE_STAFF', 'HEADMASTER', 'ADMINISTRATOR'), (req, res, next) => incident_controller_1.incidentController.listForParent(req, res, next));
 // List incidents for staff
 router.get('/', auth_1.authenticate, (0, rbac_1.authorize)('TEACHER', 'DISCIPLINE_STAFF', 'HEADMASTER', 'ADMINISTRATOR'), (req, res, next) => incident_controller_1.incidentController.listForStaff(req, res, next));
 // Review incident

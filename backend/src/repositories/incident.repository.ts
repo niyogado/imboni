@@ -1,34 +1,137 @@
-import { prisma } from '../config/database';
-import type {  } from '@prisma/client';
 
-export interface IncidentWithDetails extends Incident {
-  student: { id: number; studentNumber: string; firstName: string; lastName: string };
-  responsibleStaff: { id: number; firstName: string; lastName: string; email: string };
-  reviewedBy?: { id: number; firstName: string; lastName: string } | null;
-}
+import { prisma } from '../config/database';
+import type {
+  Prisma,
+  Incident,
+  IncidentVersion,
+  IncidentStatus,
+} from '@prisma/client';
+
+export type IncidentWithDetails = Prisma.IncidentGetPayload<{
+  include: {
+    student: {
+      select: {
+        id: true;
+        studentNumber: true;
+        firstName: true;
+        lastName: true;
+        conductScore: true;
+      };
+    };
+    rule: {
+      select: {
+        id: true;
+        title: true;
+        category: true;
+        deductionPoints: true;
+        isActive: true;
+      };
+    };
+    responsibleStaff: {
+      select: {
+        id: true;
+        firstName: true;
+        lastName: true;
+        email: true;
+      };
+    };
+    reviewedBy: {
+      select: {
+        id: true;
+        firstName: true;
+        lastName: true;
+      };
+    };
+  };
+}>;
 
 export class IncidentRepository {
   async findById(id: number): Promise<IncidentWithDetails | null> {
     return prisma.incident.findUnique({
       where: { id },
       include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-        responsibleStaff: { select: { id: true, firstName: true, lastName: true, email: true } },
-        reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+        student: {
+          select: {
+            id: true,
+            studentNumber: true,
+            firstName: true,
+            lastName: true,
+            conductScore: true,
+          },
+        },
+        rule: {
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            deductionPoints: true,
+            isActive: true,
+          },
+        },
+        responsibleStaff: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+        reviewedBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
       },
     });
   }
 
-  async findByStudent(studentId: number, filters?: { status?: string }): Promise<IncidentWithDetails[]> {
+  async findByStudent(
+    studentId: number,
+    filters?: { status?: string }
+  ): Promise<IncidentWithDetails[]> {
     return prisma.incident.findMany({
       where: {
         studentId,
-        ...(filters?.status && { status: filters.status }),
+        ...(filters?.status !== undefined && {
+          status: filters.status as IncidentStatus,
+        }),
       },
       include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-        responsibleStaff: { select: { id: true, firstName: true, lastName: true, email: true } },
-        reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+        student: {
+          select: {
+            id: true,
+            studentNumber: true,
+            firstName: true,
+            lastName: true,
+            conductScore: true,
+          },
+        },
+        rule: {
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            deductionPoints: true,
+            isActive: true,
+          },
+        },
+        responsibleStaff: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+        reviewedBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
       },
       orderBy: { date: 'desc' },
     });
@@ -51,23 +154,43 @@ export class IncidentRepository {
         category: data.category,
         date: data.date,
         responsibleStaffId: data.responsibleStaffId,
-        status: data.status as any,
+        status: data.status as IncidentStatus,
       },
     });
   }
 
-  async update(id: number, data: Partial<{ title: string; description: string; category: string; date: Date; status: string; decisionReason: string }>): Promise<Incident> {
+  async update(
+    id: number,
+    data: Partial<{
+      title: string;
+      description: string;
+      category: string;
+      date: Date;
+      status: IncidentStatus;
+      decisionReason: string;
+    }>
+  ): Promise<Incident> {
+    const updateData = {
+      ...data,
+      ...(data.status !== undefined && { status: data.status }),
+    } as Prisma.IncidentUpdateInput;
+
     return prisma.incident.update({
       where: { id },
-      data,
+      data: updateData,
     });
   }
 
-  async approve(incidentId: number, reviewedById: number, decisionReason?: string): Promise<Incident> {
-    return prisma.incident.update({
+  async approve(
+    incidentId: number,
+    reviewedById: number,
+    decisionReason?: string,
+    tx: Prisma.TransactionClient = prisma
+  ): Promise<Incident> {
+    return tx.incident.update({
       where: { id: incidentId },
       data: {
-        status: 'APPROVED' as any,
+        status: 'APPROVED',
         reviewedById,
         reviewedAt: new Date(),
         decisionReason,
@@ -75,11 +198,15 @@ export class IncidentRepository {
     });
   }
 
-  async reject(incidentId: number, reviewedById: number, decisionReason?: string): Promise<Incident> {
+  async reject(
+    incidentId: number,
+    reviewedById: number,
+    decisionReason?: string
+  ): Promise<Incident> {
     return prisma.incident.update({
       where: { id: incidentId },
       data: {
-        status: 'REJECTED' as any,
+        status: 'REJECTED',
         reviewedById,
         reviewedAt: new Date(),
         decisionReason,
@@ -106,7 +233,7 @@ export class IncidentRepository {
         description: data.description,
         category: data.category,
         date: data.date,
-        status: data.status as any,
+        status: data.status as IncidentStatus,
         reviewedById: data.reviewedById,
         reviewedAt: data.reviewedAt,
         decisionReason: data.decisionReason,
@@ -118,21 +245,63 @@ export class IncidentRepository {
   async incrementVersion(incidentId: number): Promise<void> {
     await prisma.incident.update({
       where: { id: incidentId },
-      data: { version: { increment: 1 } },
+      data: {
+        version: { increment: 1 },
+      },
     });
   }
 
-  async list(filters?: { status?: string; studentId?: number; category?: string }): Promise<IncidentWithDetails[]> {
+  async list(filters?: {
+    status?: string;
+    studentId?: number;
+    category?: string;
+  }): Promise<IncidentWithDetails[]> {
     return prisma.incident.findMany({
       where: {
-        ...(filters?.status && { status: filters.status }),
-        ...(filters?.studentId && { studentId: filters.studentId }),
-        ...(filters?.category && { category: filters.category }),
+        ...(filters?.status !== undefined && {
+          status: filters.status as IncidentStatus,
+        }),
+        ...(filters?.studentId !== undefined && {
+          studentId: filters.studentId,
+        }),
+        ...(filters?.category !== undefined && {
+          category: filters.category,
+        }),
       },
       include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-        responsibleStaff: { select: { id: true, firstName: true, lastName: true, email: true } },
-        reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+        student: {
+          select: {
+            id: true,
+            studentNumber: true,
+            firstName: true,
+            lastName: true,
+            conductScore: true,
+          },
+        },
+        rule: {
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            deductionPoints: true,
+            isActive: true,
+          },
+        },
+        responsibleStaff: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+        reviewedBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });

@@ -7,8 +7,13 @@ class StudentRepository {
         return database_1.prisma.student.findUnique({
             where: { id },
             include: {
-                class: { select: { id: true, name: true, level: true } },
-                user: true,
+                class: {
+                    select: {
+                        id: true,
+                        name: true,
+                        level: true,
+                    },
+                },
             },
         });
     }
@@ -23,8 +28,12 @@ class StudentRepository {
                 studentNumber: data.studentNumber,
                 firstName: data.firstName,
                 lastName: data.lastName,
-                dateOfBirth: data.dateOfBirth,
-                gender: data.gender,
+                dateOfBirth: data.dateOfBirth ?? null,
+                gender: data.gender ?? null,
+                admissionDate: data.admissionDate,
+                isActive: data.isActive ?? true,
+                parentPhoneNumber: data.parentPhoneNumber ?? null,
+                parentWhatsappNumber: data.parentWhatsappNumber ?? null,
                 classId: data.classId,
             },
         });
@@ -32,19 +41,62 @@ class StudentRepository {
     async update(id, data) {
         return database_1.prisma.student.update({
             where: { id },
-            data,
+            data: {
+                ...(data.firstName !== undefined && {
+                    firstName: data.firstName,
+                }),
+                ...(data.lastName !== undefined && {
+                    lastName: data.lastName,
+                }),
+                ...(data.dateOfBirth !== undefined && {
+                    dateOfBirth: data.dateOfBirth,
+                }),
+                ...(data.gender !== undefined && {
+                    gender: data.gender,
+                }),
+                ...(data.parentPhoneNumber !== undefined && {
+                    parentPhoneNumber: data.parentPhoneNumber,
+                }),
+                ...(data.parentWhatsappNumber !== undefined && {
+                    parentWhatsappNumber: data.parentWhatsappNumber,
+                }),
+                ...(data.classId !== undefined && {
+                    classId: data.classId,
+                }),
+                ...(data.isActive !== undefined && {
+                    isActive: data.isActive,
+                }),
+            },
+        });
+    }
+    async updateConductScore(id, score, tx = database_1.prisma) {
+        await tx.student.update({
+            where: { id },
+            data: { conductScore: score },
         });
     }
     async list(filters) {
         return database_1.prisma.student.findMany({
             where: {
-                ...(filters?.classId && { classId: filters.classId }),
-                ...(filters?.isActive !== undefined && { isActive: filters.isActive }),
+                ...(filters?.classId !== undefined && {
+                    classId: filters.classId,
+                }),
+                ...(filters?.isActive !== undefined && {
+                    isActive: filters.isActive,
+                }),
             },
             include: {
-                class: { select: { id: true, name: true } },
+                class: {
+                    select: {
+                        id: true,
+                        name: true,
+                        level: true,
+                    },
+                },
             },
-            orderBy: { studentNumber: 'asc' },
+            orderBy: {
+                studentNumber: 'asc',
+            },
         });
     }
 }

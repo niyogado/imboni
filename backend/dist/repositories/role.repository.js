@@ -5,7 +5,9 @@ const database_1 = require("../config/database");
 class RoleRepository {
     async findByName(name) {
         return database_1.prisma.role.findUnique({
-            where: { name: name },
+            where: {
+                name: name,
+            },
         });
     }
     async findById(id) {

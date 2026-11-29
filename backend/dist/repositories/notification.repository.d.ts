@@ -1,3 +1,4 @@
+import type { Notification } from '@prisma/client';
 export declare class NotificationRepository {
     create(data: {
         recipientId: number;

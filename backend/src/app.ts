@@ -7,12 +7,12 @@ import { errorHandler, notFound } from './middleware/errorHandler';
 import authRoutes from './routes/auth.routes';
 import userRoutes from './routes/user.routes';
 import studentRoutes from './routes/student.routes';
-import parentRoutes from './routes/parent.routes';
-import parentStudentLinkRoutes from './routes/parentStudentLink.routes';
-import markRoutes from './routes/mark.routes';
 import incidentRoutes from './routes/incident.routes';
-import permissionRequestRoutes from './routes/permissionRequest.routes';
+import ruleRoutes from './routes/rule.routes';
+import sanctionRoutes from './routes/sanction.routes';
+import studentPermissionRoutes from './routes/permissionRequest.routes';
 import notificationRoutes from './routes/notification.routes';
+import attendanceRoutes from './routes/attendance.routes';
 import auditLogRoutes from './routes/auditLog.routes';
 
 export function createApp(): Application {
@@ -23,12 +23,14 @@ export function createApp(): Application {
 
   // Security middleware
   app.use(helmet());
-  app.use(
-    cors({
-      origin: config.corsOrigin,
-      credentials: true,
-    })
-  );
+app.use(
+  cors({
+    origin: 'http://localhost:5173',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+  })
+);
 
   // Body parsing
   app.use(express.json({ limit: '10kb' }));
@@ -46,12 +48,12 @@ export function createApp(): Application {
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/students', studentRoutes);
-  app.use('/api/parents', parentRoutes);
-  app.use('/api/parent-student-links', parentStudentLinkRoutes);
-  app.use('/api/marks', markRoutes);
   app.use('/api/incidents', incidentRoutes);
-  app.use('/api/permission-requests', permissionRequestRoutes);
+  app.use('/api/rules', ruleRoutes);
+  app.use('/api/sanctions', sanctionRoutes);
+  app.use('/api/permissions', studentPermissionRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/attendance', attendanceRoutes);
   app.use('/api/audit-logs', auditLogRoutes);
 
   // 404 handler

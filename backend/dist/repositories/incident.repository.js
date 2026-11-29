@@ -7,9 +7,39 @@ class IncidentRepository {
         return database_1.prisma.incident.findUnique({
             where: { id },
             include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-                responsibleStaff: { select: { id: true, firstName: true, lastName: true, email: true } },
-                reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+                student: {
+                    select: {
+                        id: true,
+                        studentNumber: true,
+                        firstName: true,
+                        lastName: true,
+                        conductScore: true,
+                    },
+                },
+                rule: {
+                    select: {
+                        id: true,
+                        title: true,
+                        category: true,
+                        deductionPoints: true,
+                        isActive: true,
+                    },
+                },
+                responsibleStaff: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                    },
+                },
+                reviewedBy: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                    },
+                },
             },
         });
     }
@@ -17,12 +47,44 @@ class IncidentRepository {
         return database_1.prisma.incident.findMany({
             where: {
                 studentId,
-                ...(filters?.status && { status: filters.status }),
+                ...(filters?.status !== undefined && {
+                    status: filters.status,
+                }),
             },
             include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-                responsibleStaff: { select: { id: true, firstName: true, lastName: true, email: true } },
-                reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+                student: {
+                    select: {
+                        id: true,
+                        studentNumber: true,
+                        firstName: true,
+                        lastName: true,
+                        conductScore: true,
+                    },
+                },
+                rule: {
+                    select: {
+                        id: true,
+                        title: true,
+                        category: true,
+                        deductionPoints: true,
+                        isActive: true,
+                    },
+                },
+                responsibleStaff: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                    },
+                },
+                reviewedBy: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                    },
+                },
             },
             orderBy: { date: 'desc' },
         });
@@ -41,13 +103,17 @@ class IncidentRepository {
         });
     }
     async update(id, data) {
+        const updateData = {
+            ...data,
+            ...(data.status !== undefined && { status: data.status }),
+        };
         return database_1.prisma.incident.update({
             where: { id },
-            data,
+            data: updateData,
         });
     }
-    async approve(incidentId, reviewedById, decisionReason) {
-        return database_1.prisma.incident.update({
+    async approve(incidentId, reviewedById, decisionReason, tx = database_1.prisma) {
+        return tx.incident.update({
             where: { id: incidentId },
             data: {
                 status: 'APPROVED',
@@ -87,20 +153,58 @@ class IncidentRepository {
     async incrementVersion(incidentId) {
         await database_1.prisma.incident.update({
             where: { id: incidentId },
-            data: { version: { increment: 1 } },
+            data: {
+                version: { increment: 1 },
+            },
         });
     }
     async list(filters) {
         return database_1.prisma.incident.findMany({
             where: {
-                ...(filters?.status && { status: filters.status }),
-                ...(filters?.studentId && { studentId: filters.studentId }),
-                ...(filters?.category && { category: filters.category }),
+                ...(filters?.status !== undefined && {
+                    status: filters.status,
+                }),
+                ...(filters?.studentId !== undefined && {
+                    studentId: filters.studentId,
+                }),
+                ...(filters?.category !== undefined && {
+                    category: filters.category,
+                }),
             },
             include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-                responsibleStaff: { select: { id: true, firstName: true, lastName: true, email: true } },
-                reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+                student: {
+                    select: {
+                        id: true,
+                        studentNumber: true,
+                        firstName: true,
+                        lastName: true,
+                        conductScore: true,
+                    },
+                },
+                rule: {
+                    select: {
+                        id: true,
+                        title: true,
+                        category: true,
+                        deductionPoints: true,
+                        isActive: true,
+                    },
+                },
+                responsibleStaff: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                    },
+                },
+                reviewedBy: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                    },
+                },
             },
             orderBy: { createdAt: 'desc' },
         });

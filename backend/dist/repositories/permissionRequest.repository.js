@@ -1,90 +1,97 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.permissionRequestRepository = exports.PermissionRequestRepository = void 0;
+exports.studentPermissionRepository = exports.StudentPermissionRepository = void 0;
 const database_1 = require("../config/database");
-class PermissionRequestRepository {
-    async findById(id) {
-        return database_1.prisma.permissionRequest.findUnique({
-            where: { id },
-            include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-                requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-                decidedBy: { select: { id: true, firstName: true, lastName: true } },
+class StudentPermissionRepository {
+    constructor() {
+        this.detailsInclude = {
+            student: {
+                select: {
+                    id: true,
+                    studentNumber: true,
+                    firstName: true,
+                    lastName: true,
+                },
             },
+            grantedBy: {
+                select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    role: {
+                        select: {
+                            name: true,
+                        },
+                    },
+                },
+            },
+        };
+    }
+    async findById(id) {
+        return database_1.prisma.studentPermission.findUnique({
+            where: { id },
+            include: this.detailsInclude,
         });
     }
     async findByStudent(studentId) {
-        return database_1.prisma.permissionRequest.findMany({
+        return database_1.prisma.studentPermission.findMany({
             where: { studentId },
-            include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-                requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-                decidedBy: { select: { id: true, firstName: true, lastName: true } },
-            },
+            include: this.detailsInclude,
             orderBy: { createdAt: 'desc' },
         });
     }
     async findByStatus(status) {
-        return database_1.prisma.permissionRequest.findMany({
-            where: { status: status },
-            include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-                requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-                decidedBy: { select: { id: true, firstName: true, lastName: true } },
-            },
+        return database_1.prisma.studentPermission.findMany({
+            where: { status },
+            include: this.detailsInclude,
             orderBy: { createdAt: 'asc' },
         });
     }
     async create(data) {
-        return database_1.prisma.permissionRequest.create({
+        return database_1.prisma.studentPermission.create({
             data: {
                 studentId: data.studentId,
+                permissionType: data.permissionType,
                 reason: data.reason,
-                startDate: data.startDate,
-                expectedReturnDate: data.expectedReturnDate,
-                requesterId: data.requesterId,
-                status: data.status,
+                destination: data.destination,
+                grantedById: data.grantedById,
+                departureDate: data.departureDate,
+                returnDate: data.returnDate,
+                status: data.status ?? 'ACTIVE',
             },
         });
     }
-    async updateStatus(id, status, decidedById, decisionReason) {
-        return database_1.prisma.permissionRequest.update({
+    async updateStatus(id, status) {
+        return database_1.prisma.studentPermission.update({
             where: { id },
-            data: {
-                status: status,
-                decidedById,
-                decidedAt: new Date(),
-                decisionReason,
-            },
-            include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-            },
+            data: { status },
         });
     }
-    async cancel(id) {
-        return database_1.prisma.permissionRequest.update({
+    async cancel(id, cancellationReason) {
+        return database_1.prisma.studentPermission.update({
             where: { id },
             data: {
                 status: 'CANCELLED',
+                cancellationReason,
                 cancelledAt: new Date(),
             },
         });
     }
     async list(filters) {
-        return database_1.prisma.permissionRequest.findMany({
+        return database_1.prisma.studentPermission.findMany({
             where: {
-                ...(filters?.status && { status: filters.status }),
-                ...(filters?.studentId && { studentId: filters.studentId }),
+                ...(filters?.status !== undefined && {
+                    status: filters.status,
+                }),
+                ...(filters?.studentId !== undefined && {
+                    studentId: filters.studentId,
+                }),
             },
-            include: {
-                student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-                requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-                decidedBy: { select: { id: true, firstName: true, lastName: true } },
-            },
+            include: this.detailsInclude,
             orderBy: { createdAt: 'desc' },
         });
     }
 }
-exports.PermissionRequestRepository = PermissionRequestRepository;
-exports.permissionRequestRepository = new PermissionRequestRepository();
+exports.StudentPermissionRepository = StudentPermissionRepository;
+exports.studentPermissionRepository = new StudentPermissionRepository();
 //# sourceMappingURL=permissionRequest.repository.js.map

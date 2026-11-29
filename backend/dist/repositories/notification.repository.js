@@ -31,15 +31,17 @@ class NotificationRepository {
             where: { id },
             data: {
                 status: status,
-                ...(providerMessageId && { providerMessageId }),
-                ...(sentAt && { sentAt }),
+                ...(providerMessageId !== undefined && { providerMessageId }),
+                ...(sentAt !== undefined && { sentAt }),
             },
         });
     }
     async incrementRetry(id) {
         await database_1.prisma.notification.update({
             where: { id },
-            data: { retryCount: { increment: 1 } },
+            data: {
+                retryCount: { increment: 1 },
+            },
         });
     }
 }

@@ -1,5 +1,10 @@
+
 import { prisma } from '../config/database';
-import type {  } from '@prisma/client';
+import type {
+  Notification,
+  NotificationChannel,
+  NotificationStatus,
+} from '@prisma/client';
 
 export class NotificationRepository {
   async create(data: {
@@ -12,8 +17,8 @@ export class NotificationRepository {
     return prisma.notification.create({
       data: {
         recipientId: data.recipientId,
-        channel: data.channel as any,
-        status: data.status as any,
+        channel: data.channel as NotificationChannel,
+        status: data.status as NotificationStatus,
         subject: data.subject,
         content: data.content,
       },
@@ -26,7 +31,10 @@ export class NotificationRepository {
     });
   }
 
-  async findByRecipient(recipientId: number, limit?: number): Promise<Notification[]> {
+  async findByRecipient(
+    recipientId: number,
+    limit?: number
+  ): Promise<Notification[]> {
     return prisma.notification.findMany({
       where: { recipientId },
       orderBy: { createdAt: 'desc' },
@@ -34,13 +42,18 @@ export class NotificationRepository {
     });
   }
 
-  async updateStatus(id: number, status: string, providerMessageId?: string, sentAt?: Date): Promise<Notification> {
+  async updateStatus(
+    id: number,
+    status: string,
+    providerMessageId?: string,
+    sentAt?: Date
+  ): Promise<Notification> {
     return prisma.notification.update({
       where: { id },
       data: {
-        status: status as any,
-        ...(providerMessageId && { providerMessageId }),
-        ...(sentAt && { sentAt }),
+        status: status as NotificationStatus,
+        ...(providerMessageId !== undefined && { providerMessageId }),
+        ...(sentAt !== undefined && { sentAt }),
       },
     });
   }
@@ -48,7 +61,9 @@ export class NotificationRepository {
   async incrementRetry(id: number): Promise<void> {
     await prisma.notification.update({
       where: { id },
-      data: { retryCount: { increment: 1 } },
+      data: {
+        retryCount: { increment: 1 },
+      },
     });
   }
 }

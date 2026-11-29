@@ -56,6 +56,26 @@ class UserController {
             next(err);
         }
     }
+    async activate(req, res, next) {
+        try {
+            const authReq = req;
+            const id = parseInt(req.params.id, 10);
+            const actorId = authReq.user?.id;
+            if (!actorId) {
+                return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } });
+            }
+            // Only administrators can activate accounts
+            const actor = await user_service_1.userService.getById(actorId);
+            if (!actor || actor.role.name !== 'ADMINISTRATOR') {
+                return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Only administrators can activate accounts' } });
+            }
+            const updated = await user_service_1.userService.update(id, { isActive: true }, actorId);
+            res.json({ data: updated, meta: { action: 'activateUser' } });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
 }
 exports.UserController = UserController;
 exports.userController = new UserController();

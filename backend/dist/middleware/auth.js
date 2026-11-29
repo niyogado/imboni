@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.authenticate = authenticate;
 exports.optionalAuthenticate = optionalAuthenticate;
+exports.authorize = authorize;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const config_1 = require("../config");
 function authenticate(req, res, next) {
@@ -55,5 +56,31 @@ function optionalAuthenticate(req, res, next) {
         // No user set, continue as unauthenticated
     }
     next();
+}
+function authorize(...allowedRoles) {
+    return (req, res, next) => {
+        const authReq = req;
+        // Check whether the user is authenticated
+        if (!authReq.user) {
+            res.status(401).json({
+                error: {
+                    code: 'UNAUTHENTICATED',
+                    message: 'Authentication required',
+                },
+            });
+            return;
+        }
+        // Check whether the user has the required role
+        if (!allowedRoles.includes(authReq.user.role)) {
+            res.status(403).json({
+                error: {
+                    code: 'FORBIDDEN',
+                    message: 'You do not have permission to perform this action',
+                },
+            });
+            return;
+        }
+        next();
+    };
 }
 //# sourceMappingURL=auth.js.map

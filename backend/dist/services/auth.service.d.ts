@@ -9,7 +9,6 @@ export declare class AuthService {
         roleName: string;
     }): Promise<{
         user: UserWithRole;
-        token: string;
     }>;
     login(data: {
         email: string;
@@ -22,6 +21,9 @@ export declare class AuthService {
     }>;
     private generateToken;
     getProfile(userId: number): Promise<UserWithRole | null>;
+    approveRegistration(reqId: number, actorId: number): Promise<UserWithRole>;
+    rejectRegistration(reqId: number, actorId: number): Promise<UserWithRole>;
+    listPendingRegistrations(): Promise<UserWithRole[]>;
 }
 export declare const authService: AuthService;
 //# sourceMappingURL=auth.service.d.ts.map
