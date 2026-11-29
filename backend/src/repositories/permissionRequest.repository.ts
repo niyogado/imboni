@@ -1,112 +1,157 @@
+
 import { prisma } from '../config/database';
-import type {  } from '@prisma/client';
+import type {
+  Prisma,
+  StudentPermission,
+  PermissionStatus,
+  PermissionType,
+} from '@prisma/client';
 
-export interface PermissionRequestWithDetails extends PermissionRequest {
-  student: { id: number; studentNumber: string; firstName: string; lastName: string };
-  requester: { id: number; firstName: string; lastName: string; email: string };
-  decidedBy?: { id: number; firstName: string; lastName: string } | null;
-}
+export type StudentPermissionWithDetails =
+  Prisma.StudentPermissionGetPayload<{
+    include: {
+      student: {
+        select: {
+          id: true;
+          studentNumber: true;
+          firstName: true;
+          lastName: true;
+        };
+      };
+      grantedBy: {
+        select: {
+          id: true;
+          firstName: true;
+          lastName: true;
+          role: {
+            select: {
+              name: true;
+            };
+          };
+        };
+      };
+    };
+  }>;
 
-export class PermissionRequestRepository {
-  async findById(id: number): Promise<PermissionRequestWithDetails | null> {
-    return prisma.permissionRequest.findUnique({
-      where: { id },
-      include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-        requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-        decidedBy: { select: { id: true, firstName: true, lastName: true } },
+export class StudentPermissionRepository {
+  private readonly detailsInclude = {
+    student: {
+      select: {
+        id: true,
+        studentNumber: true,
+        firstName: true,
+        lastName: true,
       },
+    },
+    grantedBy: {
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        role: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    },
+  } satisfies Prisma.StudentPermissionInclude;
+
+  async findById(
+    id: number
+  ): Promise<StudentPermissionWithDetails | null> {
+    return prisma.studentPermission.findUnique({
+      where: { id },
+      include: this.detailsInclude,
     });
   }
 
-  async findByStudent(studentId: number): Promise<PermissionRequestWithDetails[]> {
-    return prisma.permissionRequest.findMany({
+  async findByStudent(
+    studentId: number
+  ): Promise<StudentPermissionWithDetails[]> {
+    return prisma.studentPermission.findMany({
       where: { studentId },
-      include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-        requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-        decidedBy: { select: { id: true, firstName: true, lastName: true } },
-      },
+      include: this.detailsInclude,
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async findByStatus(status: string): Promise<PermissionRequestWithDetails[]> {
-    return prisma.permissionRequest.findMany({
-      where: { status: status as any },
-      include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-        requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-        decidedBy: { select: { id: true, firstName: true, lastName: true } },
-      },
+  async findByStatus(
+    status: PermissionStatus
+  ): Promise<StudentPermissionWithDetails[]> {
+    return prisma.studentPermission.findMany({
+      where: { status },
+      include: this.detailsInclude,
       orderBy: { createdAt: 'asc' },
     });
   }
 
   async create(data: {
     studentId: number;
-    reason: string;
-    startDate: Date;
-    expectedReturnDate: Date;
-    requesterId: number;
-    status: string;
-  }): Promise<PermissionRequest> {
-    return prisma.permissionRequest.create({
+    permissionType: PermissionType;
+    reason?: string;
+    destination?: string;
+    grantedById: number;
+    departureDate?: Date;
+    returnDate?: Date;
+    status?: PermissionStatus;
+  }): Promise<StudentPermission> {
+    return prisma.studentPermission.create({
       data: {
         studentId: data.studentId,
+        permissionType: data.permissionType,
         reason: data.reason,
-        startDate: data.startDate,
-        expectedReturnDate: data.expectedReturnDate,
-        requesterId: data.requesterId,
-        status: data.status as any,
+        destination: data.destination,
+        grantedById: data.grantedById,
+        departureDate: data.departureDate,
+        returnDate: data.returnDate,
+        status: data.status ?? 'ACTIVE',
       },
     });
   }
 
   async updateStatus(
     id: number,
-    status: string,
-    decidedById: number,
-    decisionReason?: string
-  ): Promise<PermissionRequest> {
-    return prisma.permissionRequest.update({
+    status: PermissionStatus
+  ): Promise<StudentPermission> {
+    return prisma.studentPermission.update({
       where: { id },
-      data: {
-        status: status as any,
-        decidedById,
-        decidedAt: new Date(),
-        decisionReason,
-      },
-      include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-      },
+      data: { status },
     });
   }
 
-  async cancel(id: number): Promise<PermissionRequest> {
-    return prisma.permissionRequest.update({
+  async cancel(
+    id: number,
+    cancellationReason?: string
+  ): Promise<StudentPermission> {
+    return prisma.studentPermission.update({
       where: { id },
       data: {
-        status: 'CANCELLED' as any,
+        status: 'CANCELLED',
+        cancellationReason,
         cancelledAt: new Date(),
       },
     });
   }
 
-  async list(filters?: { status?: string; studentId?: number }): Promise<PermissionRequestWithDetails[]> {
-    return prisma.permissionRequest.findMany({
+  async list(filters?: {
+    status?: PermissionStatus;
+    studentId?: number;
+  }): Promise<StudentPermissionWithDetails[]> {
+    return prisma.studentPermission.findMany({
       where: {
-        ...(filters?.status && { status: filters.status }),
-        ...(filters?.studentId && { studentId: filters.studentId }),
+        ...(filters?.status !== undefined && {
+          status: filters.status,
+        }),
+        ...(filters?.studentId !== undefined && {
+          studentId: filters.studentId,
+        }),
       },
-      include: {
-        student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
-        requester: { select: { id: true, firstName: true, lastName: true, email: true } },
-        decidedBy: { select: { id: true, firstName: true, lastName: true } },
-      },
+      include: this.detailsInclude,
       orderBy: { createdAt: 'desc' },
     });
   }
 }
 
-export const permissionRequestRepository = new PermissionRequestRepository();
+export const studentPermissionRepository =
+  new StudentPermissionRepository();

@@ -6,18 +6,40 @@ class PermissionRequestController {
     async create(req, res, next) {
         try {
             const authReq = req;
-            const { studentId, reason, startDate, expectedReturnDate } = req.body;
+            const { studentId, permissionType, reason, destination, departureDate, returnDate, } = req.body;
             const actorId = authReq.user?.id;
             if (!actorId) {
-                return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } });
+                res.status(401).json({
+                    error: {
+                        code: 'UNAUTHENTICATED',
+                        message: 'Authentication required',
+                    },
+                });
+                return;
             }
-            const request = await permissionRequest_service_1.permissionRequestService.create({
-                studentId, reason,
-                startDate: new Date(startDate),
-                expectedReturnDate: new Date(expectedReturnDate),
-                requesterId: actorId,
+            if (!studentId || !permissionType || !reason || !departureDate || !returnDate) {
+                res.status(422).json({
+                    error: {
+                        code: 'VALIDATION_ERROR',
+                        message: 'Student, permission type, reason, departure date and return date are required',
+                    },
+                });
+                return;
+            }
+            // The authenticated staff member is always the grantor.
+            const permission = await permissionRequest_service_1.permissionRequestService.create({
+                studentId: Number(studentId),
+                permissionType,
+                reason,
+                destination,
+                departureDate,
+                returnDate,
+                grantedById: actorId,
             }, actorId);
-            res.status(201).json({ data: request, meta: { action: 'createPermissionRequest' } });
+            res.status(201).json({
+                data: permission,
+                meta: { action: 'createStudentPermission' },
+            });
         }
         catch (err) {
             next(err);
@@ -25,12 +47,77 @@ class PermissionRequestController {
     }
     async getById(req, res, next) {
         try {
-            const id = parseInt(req.params.id, 10);
-            const request = await permissionRequest_service_1.permissionRequestService.getById(id);
-            if (!request) {
-                return res.status(404).json({ error: { code: 'PERMISSION_REQUEST_NOT_FOUND', message: 'Permission request not found' } });
+            const id = Number(req.params.id);
+            if (!Number.isInteger(id) || id <= 0) {
+                res.status(400).json({
+                    error: { code: 'INVALID_ID', message: 'Invalid permission ID' },
+                });
+                return;
             }
-            res.json({ data: request, meta: { action: 'getPermissionRequest' } });
+            const permission = await permissionRequest_service_1.permissionRequestService.getById(id);
+            if (!permission) {
+                res.status(404).json({
+                    error: {
+                        code: 'STUDENT_PERMISSION_NOT_FOUND',
+                        message: 'Student permission not found',
+                    },
+                });
+                return;
+            }
+            res.json({
+                data: permission,
+                meta: { action: 'getStudentPermission' },
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async listActive(req, res, next) {
+        try {
+            const permissions = await permissionRequest_service_1.permissionRequestService.list({
+                status: 'ACTIVE',
+            });
+            res.json({
+                data: permissions,
+                meta: { action: 'listActivePermissions' },
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async listCancelled(req, res, next) {
+        try {
+            const permissions = await permissionRequest_service_1.permissionRequestService.list({
+                status: 'CANCELLED',
+            });
+            res.json({
+                data: permissions,
+                meta: { action: 'listCancelledPermissions' },
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async listByStatus(req, res, next) {
+        try {
+            const status = String(req.params.status).toUpperCase();
+            if (!['ACTIVE', 'CANCELLED'].includes(status)) {
+                res.status(400).json({
+                    error: {
+                        code: 'INVALID_STATUS',
+                        message: 'Status must be ACTIVE or CANCELLED',
+                    },
+                });
+                return;
+            }
+            const permissions = await permissionRequest_service_1.permissionRequestService.list({ status });
+            res.json({
+                data: permissions,
+                meta: { action: 'listPermissionsByStatus' },
+            });
         }
         catch (err) {
             next(err);
@@ -38,23 +125,22 @@ class PermissionRequestController {
     }
     async listForParent(req, res, next) {
         try {
-            const authReq = req;
-            const studentId = parseInt(req.params.studentId, 10);
-            const parentId = parseInt(req.query.parentId, 10);
-            if (!parentId) {
-                return res.status(422).json({ error: { code: 'MISSING_PARAM', message: 'parentId is required' } });
+            const studentId = Number(req.params.studentId);
+            const parentId = Number(req.query.parentId);
+            if (!Number.isInteger(studentId) || studentId <= 0 || !Number.isInteger(parentId) || parentId <= 0) {
+                res.status(422).json({
+                    error: {
+                        code: 'INVALID_PARAMS',
+                        message: 'Valid studentId and parentId are required',
+                    },
+                });
+                return;
             }
-            const requests = await permissionRequest_service_1.permissionRequestService.listForParent(studentId, parentId);
-            res.json({ data: requests, meta: { action: 'listPermissionRequestsForParent' } });
-        }
-        catch (err) {
-            next(err);
-        }
-    }
-    async listPending(req, res, next) {
-        try {
-            const requests = await permissionRequest_service_1.permissionRequestService.listPending();
-            res.json({ data: requests, meta: { action: 'listPendingPermissionRequests' } });
+            const permissions = await permissionRequest_service_1.permissionRequestService.listForParent(studentId, parentId);
+            res.json({
+                data: permissions,
+                meta: { action: 'listStudentPermissionsForParent' },
+            });
         }
         catch (err) {
             next(err);
@@ -63,43 +149,14 @@ class PermissionRequestController {
     async list(req, res, next) {
         try {
             const { status, studentId } = req.query;
-            const requests = await permissionRequest_service_1.permissionRequestService.list({
-                status: status,
-                studentId: studentId ? parseInt(studentId, 10) : undefined,
+            const permissions = await permissionRequest_service_1.permissionRequestService.list({
+                status: status ? String(status) : undefined,
+                studentId: studentId ? Number(studentId) : undefined,
             });
-            res.json({ data: requests, meta: { action: 'listPermissionRequests' } });
-        }
-        catch (err) {
-            next(err);
-        }
-    }
-    async approve(req, res, next) {
-        try {
-            const authReq = req;
-            const id = parseInt(req.params.id, 10);
-            const { decisionReason } = req.body;
-            const actorId = authReq.user?.id;
-            if (!actorId) {
-                return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } });
-            }
-            const approved = await permissionRequest_service_1.permissionRequestService.approve(id, actorId, decisionReason);
-            res.json({ data: approved, meta: { action: 'approvePermissionRequest' } });
-        }
-        catch (err) {
-            next(err);
-        }
-    }
-    async reject(req, res, next) {
-        try {
-            const authReq = req;
-            const id = parseInt(req.params.id, 10);
-            const { decisionReason } = req.body;
-            const actorId = authReq.user?.id;
-            if (!actorId) {
-                return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } });
-            }
-            const rejected = await permissionRequest_service_1.permissionRequestService.reject(id, actorId, decisionReason);
-            res.json({ data: rejected, meta: { action: 'rejectPermissionRequest' } });
+            res.json({
+                data: permissions,
+                meta: { action: 'listStudentPermissions' },
+            });
         }
         catch (err) {
             next(err);
@@ -108,13 +165,28 @@ class PermissionRequestController {
     async cancel(req, res, next) {
         try {
             const authReq = req;
-            const id = parseInt(req.params.id, 10);
+            const id = Number(req.params.id);
             const actorId = authReq.user?.id;
             if (!actorId) {
-                return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } });
+                res.status(401).json({
+                    error: {
+                        code: 'UNAUTHENTICATED',
+                        message: 'Authentication required',
+                    },
+                });
+                return;
             }
-            const cancelled = await permissionRequest_service_1.permissionRequestService.cancel(id, actorId);
-            res.json({ data: cancelled, meta: { action: 'cancelPermissionRequest' } });
+            if (!Number.isInteger(id) || id <= 0) {
+                res.status(400).json({
+                    error: { code: 'INVALID_ID', message: 'Invalid permission ID' },
+                });
+                return;
+            }
+            const permission = await permissionRequest_service_1.permissionRequestService.cancel(id, actorId);
+            res.json({
+                data: permission,
+                meta: { action: 'cancelStudentPermission' },
+            });
         }
         catch (err) {
             next(err);

@@ -13,14 +13,25 @@ class StudentService {
             throw err;
         }
         const student = await student_repository_1.studentRepository.create(data);
+        const studentWithDetails = await student_repository_1.studentRepository.findById(student.id);
         await auditLog_repository_1.auditLogRepository.create({
             userId: actorId,
             action: 'CREATE_STUDENT',
             entityType: 'Student',
             entityId: student.id,
-            newValues: { studentNumber: student.studentNumber, firstName: student.firstName, lastName: student.lastName },
+            newValues: {
+                studentNumber: student.studentNumber,
+                firstName: student.firstName,
+                lastName: student.lastName,
+                parentPhoneNumber: student.parentPhoneNumber,
+                parentWhatsappNumber: student.parentWhatsappNumber,
+                classId: student.classId,
+            },
         });
-        return student;
+        if (!studentWithDetails) {
+            throw new Error('Student created but could not be retrieved');
+        }
+        return studentWithDetails;
     }
     async getById(id) {
         return student_repository_1.studentRepository.findById(id);
@@ -36,17 +47,38 @@ class StudentService {
             err.code = 'STUDENT_NOT_FOUND';
             throw err;
         }
-        const oldValues = { ...existing };
         const updated = await student_repository_1.studentRepository.update(id, data);
         await auditLog_repository_1.auditLogRepository.create({
             userId: actorId,
             action: 'UPDATE_STUDENT',
             entityType: 'Student',
             entityId: id,
-            oldValues,
-            newValues: { ...updated },
+            oldValues: {
+                firstName: existing.firstName,
+                lastName: existing.lastName,
+                dateOfBirth: existing.dateOfBirth?.toISOString() ?? null,
+                gender: existing.gender,
+                parentPhoneNumber: existing.parentPhoneNumber,
+                parentWhatsappNumber: existing.parentWhatsappNumber,
+                classId: existing.classId,
+                isActive: existing.isActive,
+            },
+            newValues: {
+                firstName: updated.firstName,
+                lastName: updated.lastName,
+                dateOfBirth: updated.dateOfBirth?.toISOString() ?? null,
+                gender: updated.gender,
+                parentPhoneNumber: updated.parentPhoneNumber,
+                parentWhatsappNumber: updated.parentWhatsappNumber,
+                classId: updated.classId,
+                isActive: updated.isActive,
+            },
         });
-        return updated;
+        const studentWithDetails = await student_repository_1.studentRepository.findById(id);
+        if (!studentWithDetails) {
+            throw new Error('Student updated but could not be retrieved');
+        }
+        return studentWithDetails;
     }
 }
 exports.StudentService = StudentService;

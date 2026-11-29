@@ -1,25 +1,32 @@
-export interface AuditLogWithUser extends AuditLog {
-    user?: {
-        id: number;
-        email: string;
-        firstName: string;
-        lastName: string;
-        role: {
-            name: string;
+import type { Prisma } from '@prisma/client';
+export type AuditLogWithUser = Prisma.AuditLogGetPayload<{
+    include: {
+        user: {
+            select: {
+                id: true;
+                email: true;
+                firstName: true;
+                lastName: true;
+                role: {
+                    select: {
+                        name: true;
+                    };
+                };
+            };
         };
-    } | null;
-}
+    };
+}>;
 export declare class AuditLogRepository {
     create(data: {
         userId?: number;
         action: string;
         entityType: string;
         entityId?: number;
-        oldValues?: any;
-        newValues?: any;
+        oldValues?: Prisma.InputJsonValue;
+        newValues?: Prisma.InputJsonValue;
         ipAddress?: string;
         userAgent?: string;
-    }): Promise<AuditLog>;
+    }, tx?: Prisma.TransactionClient): Promise<Prisma.AuditLogGetPayload<{}>>;
     list(filters?: {
         userId?: number;
         action?: string;

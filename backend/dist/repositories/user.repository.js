@@ -24,6 +24,7 @@ class UserRepository {
                 firstName: data.firstName,
                 lastName: data.lastName,
                 roleId: data.roleId,
+                isActive: data.isActive ?? false,
             },
             include: { role: true },
         });
@@ -50,6 +51,13 @@ class UserRepository {
     }
     async list() {
         return database_1.prisma.user.findMany({
+            include: { role: true },
+            orderBy: { createdAt: 'desc' },
+        });
+    }
+    async listPending() {
+        return database_1.prisma.user.findMany({
+            where: { isActive: false },
             include: { role: true },
             orderBy: { createdAt: 'desc' },
         });

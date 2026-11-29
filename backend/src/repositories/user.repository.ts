@@ -1,9 +1,11 @@
-import { prisma } from '../config/database';
-import type {  } from '@prisma/client';
 
-export interface UserWithRole extends User {
-  role: Role;
-}
+import { prisma } from '../config/database';
+import type { Prisma } from '@prisma/client';
+
+// Prisma automatically derives the User type and its included Role relation.
+export type UserWithRole = Prisma.UserGetPayload<{
+  include: { role: true };
+}>;
 
 export class UserRepository {
   async findByEmail(email: string): Promise<UserWithRole | null> {
@@ -27,6 +29,7 @@ export class UserRepository {
     firstName: string;
     lastName: string;
     roleId: number;
+    isActive?: boolean;
   }): Promise<UserWithRole> {
     return prisma.user.create({
       data: {
@@ -36,6 +39,7 @@ export class UserRepository {
         firstName: data.firstName,
         lastName: data.lastName,
         roleId: data.roleId,
+        isActive: data.isActive ?? false,
       },
       include: { role: true },
     });
@@ -48,7 +52,16 @@ export class UserRepository {
     });
   }
 
-  async update(id: number, data: Partial<{ email: string; phone: string; firstName: string; lastName: string; isActive: boolean }>): Promise<UserWithRole> {
+  async update(
+    id: number,
+    data: Partial<{
+      email: string;
+      phone: string;
+      firstName: string;
+      lastName: string;
+      isActive: boolean;
+    }>
+  ): Promise<UserWithRole> {
     return prisma.user.update({
       where: { id },
       data,
@@ -70,6 +83,14 @@ export class UserRepository {
       orderBy: { createdAt: 'desc' },
     });
   }
+async listPending(): Promise<UserWithRole[]> {
+    return prisma.user.findMany({
+      where: { isActive: false },
+      include: { role: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }
+
 
 export const userRepository = new UserRepository();

@@ -1,22 +1,41 @@
-export interface IncidentWithDetails extends Incident {
-    student: {
-        id: number;
-        studentNumber: string;
-        firstName: string;
-        lastName: string;
+import type { Prisma, Incident, IncidentVersion, IncidentStatus } from '@prisma/client';
+export type IncidentWithDetails = Prisma.IncidentGetPayload<{
+    include: {
+        student: {
+            select: {
+                id: true;
+                studentNumber: true;
+                firstName: true;
+                lastName: true;
+                conductScore: true;
+            };
+        };
+        rule: {
+            select: {
+                id: true;
+                title: true;
+                category: true;
+                deductionPoints: true;
+                isActive: true;
+            };
+        };
+        responsibleStaff: {
+            select: {
+                id: true;
+                firstName: true;
+                lastName: true;
+                email: true;
+            };
+        };
+        reviewedBy: {
+            select: {
+                id: true;
+                firstName: true;
+                lastName: true;
+            };
+        };
     };
-    responsibleStaff: {
-        id: number;
-        firstName: string;
-        lastName: string;
-        email: string;
-    };
-    reviewedBy?: {
-        id: number;
-        firstName: string;
-        lastName: string;
-    } | null;
-}
+}>;
 export declare class IncidentRepository {
     findById(id: number): Promise<IncidentWithDetails | null>;
     findByStudent(studentId: number, filters?: {
@@ -36,10 +55,10 @@ export declare class IncidentRepository {
         description: string;
         category: string;
         date: Date;
-        status: string;
+        status: IncidentStatus;
         decisionReason: string;
     }>): Promise<Incident>;
-    approve(incidentId: number, reviewedById: number, decisionReason?: string): Promise<Incident>;
+    approve(incidentId: number, reviewedById: number, decisionReason?: string, tx?: Prisma.TransactionClient): Promise<Incident>;
     reject(incidentId: number, reviewedById: number, decisionReason?: string): Promise<Incident>;
     createVersion(data: {
         incidentId: number;

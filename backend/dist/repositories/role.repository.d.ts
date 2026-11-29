@@ -1,3 +1,4 @@
+import type { Role } from '@prisma/client';
 export declare class RoleRepository {
     findByName(name: string): Promise<Role | null>;
     findById(id: number): Promise<Role | null>;

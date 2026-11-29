@@ -1,9 +1,39 @@
+
 import { prisma } from '../config/database';
-import type { Student, User, Class } from '@prisma/client';
+import type { Student, Prisma } from '@prisma/client';
+
+export interface StudentClass {
+  id: number;
+  name: string;
+  level?: string;
+}
 
 export interface StudentWithDetails extends Student {
-  class?: { id: number; name: string; level?: string } | null;
-  user?: User | null;
+  class: StudentClass;
+}
+
+export interface CreateStudentData {
+  studentNumber: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth?: Date | null;
+  gender?: string | null;
+  admissionDate?: Date;
+  isActive?: boolean;
+  parentPhoneNumber?: string | null;
+  parentWhatsappNumber?: string | null;
+  classId: number;
+}
+
+export interface UpdateStudentData {
+  firstName?: string;
+  lastName?: string;
+  dateOfBirth?: Date | null;
+  gender?: string | null;
+  parentPhoneNumber?: string | null;
+  parentWhatsappNumber?: string | null;
+  classId?: number;
+  isActive?: boolean;
 }
 
 export class StudentRepository {
@@ -11,55 +41,113 @@ export class StudentRepository {
     return prisma.student.findUnique({
       where: { id },
       include: {
-        class: { select: { id: true, name: true, level: true } },
-        user: true,
+        class: {
+          select: {
+            id: true,
+            name: true,
+            level: true,
+          },
+        },
       },
     });
   }
 
-  async findByStudentNumber(studentNumber: string): Promise<Student | null> {
+  async findByStudentNumber(
+    studentNumber: string
+  ): Promise<Student | null> {
     return prisma.student.findUnique({
       where: { studentNumber },
     });
   }
 
-  async create(data: {
-    studentNumber: string;
-    firstName: string;
-    lastName: string;
-    dateOfBirth?: Date;
-    gender?: string;
-    classId?: number;
-  }): Promise<Student> {
+  async create(data: CreateStudentData): Promise<Student> {
     return prisma.student.create({
       data: {
         studentNumber: data.studentNumber,
         firstName: data.firstName,
         lastName: data.lastName,
-        dateOfBirth: data.dateOfBirth,
-        gender: data.gender,
+        dateOfBirth: data.dateOfBirth ?? null,
+        gender: data.gender ?? null,
+        admissionDate: data.admissionDate,
+        isActive: data.isActive ?? true,
+        parentPhoneNumber: data.parentPhoneNumber ?? null,
+        parentWhatsappNumber: data.parentWhatsappNumber ?? null,
         classId: data.classId,
       },
     });
   }
 
-  async update(id: number, data: Partial<{ firstName: string; lastName: string; dateOfBirth: Date; gender: string; classId: number; isActive: boolean }>): Promise<Student> {
+  async update(
+    id: number,
+    data: UpdateStudentData
+  ): Promise<Student> {
     return prisma.student.update({
       where: { id },
-      data,
+      data: {
+        ...(data.firstName !== undefined && {
+          firstName: data.firstName,
+        }),
+        ...(data.lastName !== undefined && {
+          lastName: data.lastName,
+        }),
+        ...(data.dateOfBirth !== undefined && {
+          dateOfBirth: data.dateOfBirth,
+        }),
+        ...(data.gender !== undefined && {
+          gender: data.gender,
+        }),
+        ...(data.parentPhoneNumber !== undefined && {
+          parentPhoneNumber: data.parentPhoneNumber,
+        }),
+        ...(data.parentWhatsappNumber !== undefined && {
+          parentWhatsappNumber: data.parentWhatsappNumber,
+        }),
+        ...(data.classId !== undefined && {
+          classId: data.classId,
+        }),
+        ...(data.isActive !== undefined && {
+          isActive: data.isActive,
+        }),
+      },
     });
   }
 
-  async list(filters?: { classId?: number; isActive?: boolean }): Promise<StudentWithDetails[]> {
+  async updateConductScore(
+    id: number,
+    score: number,
+    tx: Prisma.TransactionClient = prisma
+  ): Promise<void> {
+    await tx.student.update({
+      where: { id },
+      data: { conductScore: score },
+    });
+  }
+
+  async list(filters?: {
+    classId?: number;
+    isActive?: boolean;
+  }): Promise<StudentWithDetails[]> {
     return prisma.student.findMany({
       where: {
-        ...(filters?.classId && { classId: filters.classId }),
-        ...(filters?.isActive !== undefined && { isActive: filters.isActive }),
+        ...(filters?.classId !== undefined && {
+          classId: filters.classId,
+        }),
+        ...(filters?.isActive !== undefined && {
+          isActive: filters.isActive,
+        }),
       },
       include: {
-        class: { select: { id: true, name: true } },
+        class: {
+          select: {
+            id: true,
+            name: true,
+            level: true,
+          },
+        },
       },
-      orderBy: { studentNumber: 'asc' },
+      orderBy: {
+        studentNumber: 'asc',
+      },
     });
   }
 }

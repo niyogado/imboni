@@ -1,10 +1,13 @@
+
 import { prisma } from '../config/database';
-import type {  } from '@prisma/client';
+import type { Role, RoleName } from '@prisma/client';
 
 export class RoleRepository {
   async findByName(name: string): Promise<Role | null> {
     return prisma.role.findUnique({
-      where: { name: name as any },
+      where: {
+        name: name as RoleName,
+      },
     });
   }
 
@@ -20,10 +23,13 @@ export class RoleRepository {
     });
   }
 
-  async create(data: { name: string; description?: string }): Promise<Role> {
+  async create(data: {
+    name: string;
+    description?: string;
+  }): Promise<Role> {
     return prisma.role.create({
       data: {
-        name: data.name as any,
+        name: data.name as RoleName,
         description: data.description,
       },
     });

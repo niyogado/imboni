@@ -1,42 +1,96 @@
-import { prisma } from '../config/database';
-import type {  } from '@prisma/client';
 
-export interface AuditLogWithUser extends AuditLog {
-  user?: { id: number; email: string; firstName: string; lastName: string; role: { name: string } } | null;
+import { prisma } from '../config/database';
+import type { Prisma } from '@prisma/client';
+
+export type AuditLogWithUser = Prisma.AuditLogGetPayload<{
+  include: {
+    user: {
+      select: {
+        id: true;
+        email: true;
+        firstName: true;
+        lastName: true;
+        role: {
+          select: {
+            name: true;
+          };
+        };
+      };
+    };
+  };
+}>;
+
+export interface CreateAuditLogData {
+  userId?: number | null;
+  action: string;
+  entityType: string;
+  entityId?: number | null;
+  oldValues?: Prisma.InputJsonValue;
+  newValues?: Prisma.InputJsonValue;
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }
 
 export class AuditLogRepository {
-  async create(data: {
-    userId?: number;
-    action: string;
-    entityType: string;
-    entityId?: number;
-    oldValues?: any;
-    newValues?: any;
-    ipAddress?: string;
-    userAgent?: string;
-  }): Promise<AuditLog> {
-    return prisma.auditLog.create({
+  async create(
+    data: CreateAuditLogData,
+    tx: Prisma.TransactionClient = prisma
+  ): Promise<Prisma.AuditLogGetPayload<{}>> {
+    return tx.auditLog.create({
       data: {
-        userId: data.userId,
+        ...(data.userId != null
+          ? {
+              user: {
+                connect: {
+                  id: data.userId,
+                },
+              },
+            }
+          : {}),
+
         action: data.action,
         entityType: data.entityType,
-        entityId: data.entityId,
-        oldValues: data.oldValues,
-        newValues: data.newValues,
-        ipAddress: data.ipAddress,
-        userAgent: data.userAgent,
+
+        ...(data.entityId != null
+          ? { entityId: data.entityId }
+          : {}),
+
+        // These are separate Prisma JSON fields.
+        ...(data.oldValues !== undefined
+          ? { oldValues: data.oldValues }
+          : {}),
+
+        ...(data.newValues !== undefined
+          ? { newValues: data.newValues }
+          : {}),
+
+        ipAddress: data.ipAddress ?? undefined,
+        userAgent: data.userAgent ?? undefined,
       },
     });
   }
 
-  async list(filters?: { userId?: number; action?: string; entityType?: string; limit?: number }): Promise<AuditLogWithUser[]> {
+  async list(filters?: {
+    userId?: number;
+    action?: string;
+    entityType?: string;
+    limit?: number;
+  }): Promise<AuditLogWithUser[]> {
     return prisma.auditLog.findMany({
       where: {
-        ...(filters?.userId && { userId: filters.userId }),
-        ...(filters?.action && { action: filters.action }),
-        ...(filters?.entityType && { entityType: filters.entityType }),
+        ...(filters?.userId !== undefined && {
+          userId: filters.userId,
+        }),
+
+        ...(filters?.action && {
+          action: filters.action,
+        }),
+
+        ...(filters?.entityType && {
+          entityType: filters.entityType,
+        }),
       },
+
       include: {
         user: {
           select: {
@@ -44,11 +98,19 @@ export class AuditLogRepository {
             email: true,
             firstName: true,
             lastName: true,
-            role: { select: { name: true } },
+            role: {
+              select: {
+                name: true,
+              },
+            },
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+
+      orderBy: {
+        createdAt: 'desc',
+      },
+
       take: filters?.limit ?? 100,
     });
   }

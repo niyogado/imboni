@@ -1,40 +1,49 @@
-export interface PermissionRequestWithDetails extends PermissionRequest {
-    student: {
-        id: number;
-        studentNumber: string;
-        firstName: string;
-        lastName: string;
+import type { Prisma, StudentPermission, PermissionStatus, PermissionType } from '@prisma/client';
+export type StudentPermissionWithDetails = Prisma.StudentPermissionGetPayload<{
+    include: {
+        student: {
+            select: {
+                id: true;
+                studentNumber: true;
+                firstName: true;
+                lastName: true;
+            };
+        };
+        grantedBy: {
+            select: {
+                id: true;
+                firstName: true;
+                lastName: true;
+                role: {
+                    select: {
+                        name: true;
+                    };
+                };
+            };
+        };
     };
-    requester: {
-        id: number;
-        firstName: string;
-        lastName: string;
-        email: string;
-    };
-    decidedBy?: {
-        id: number;
-        firstName: string;
-        lastName: string;
-    } | null;
-}
-export declare class PermissionRequestRepository {
-    findById(id: number): Promise<PermissionRequestWithDetails | null>;
-    findByStudent(studentId: number): Promise<PermissionRequestWithDetails[]>;
-    findByStatus(status: string): Promise<PermissionRequestWithDetails[]>;
+}>;
+export declare class StudentPermissionRepository {
+    private readonly detailsInclude;
+    findById(id: number): Promise<StudentPermissionWithDetails | null>;
+    findByStudent(studentId: number): Promise<StudentPermissionWithDetails[]>;
+    findByStatus(status: PermissionStatus): Promise<StudentPermissionWithDetails[]>;
     create(data: {
         studentId: number;
-        reason: string;
-        startDate: Date;
-        expectedReturnDate: Date;
-        requesterId: number;
-        status: string;
-    }): Promise<PermissionRequest>;
-    updateStatus(id: number, status: string, decidedById: number, decisionReason?: string): Promise<PermissionRequest>;
-    cancel(id: number): Promise<PermissionRequest>;
+        permissionType: PermissionType;
+        reason?: string;
+        destination?: string;
+        grantedById: number;
+        departureDate?: Date;
+        returnDate?: Date;
+        status?: PermissionStatus;
+    }): Promise<StudentPermission>;
+    updateStatus(id: number, status: PermissionStatus): Promise<StudentPermission>;
+    cancel(id: number, cancellationReason?: string): Promise<StudentPermission>;
     list(filters?: {
-        status?: string;
+        status?: PermissionStatus;
         studentId?: number;
-    }): Promise<PermissionRequestWithDetails[]>;
+    }): Promise<StudentPermissionWithDetails[]>;
 }
-export declare const permissionRequestRepository: PermissionRequestRepository;
+export declare const studentPermissionRepository: StudentPermissionRepository;
 //# sourceMappingURL=permissionRequest.repository.d.ts.map

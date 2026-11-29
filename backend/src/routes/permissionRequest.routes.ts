@@ -1,3 +1,4 @@
+
 import { Router, Request, Response, NextFunction } from 'express';
 import { permissionRequestController } from '../controllers/permissionRequest.controller';
 import { authenticate } from '../middleware/auth';
@@ -5,28 +6,62 @@ import { authorize } from '../middleware/rbac';
 
 const router = Router();
 
-// Create permission request
-router.post('/', authenticate, authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.create(req, res, next));
+const handle = (
+  callback: (req: Request, res: Response, next: NextFunction) => any
+) => (req: Request, res: Response, next: NextFunction) =>
+  callback(req, res, next);
 
-// Get permission request by ID
-router.get('/:id', authenticate, authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.getById(req, res, next));
+// Grant permission directly
+router.post(
+  '/',
+  authenticate,
+  authorize('HEADMASTER', 'DISCIPLINE_STAFF'),
+  handle(permissionRequestController.create.bind(permissionRequestController))
+);
 
-// List permission requests for parent (linked children only)
-router.get('/students/:studentId', authenticate, authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.listForParent(req, res, next));
+// Static routes must come before /:id
+router.get(
+  '/active',
+  authenticate,
+  authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'),
+  handle(permissionRequestController.list.bind(permissionRequestController))
+);
 
-// List pending requests (for headmaster approval)
-router.get('/pending', authenticate, authorize('HEADMASTER', 'ADMINISTRATOR'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.listPending(req, res, next));
+router.get(
+  '/cancelled',
+  authenticate,
+  authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'),
+  handle(permissionRequestController.cancel.bind(permissionRequestController))
+);
 
-// List all permission requests
-router.get('/', authenticate, authorize('HEADMASTER', 'ADMINISTRATOR', 'TEACHER'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.list(req, res, next));
+router.get(
+  '/status/:status',
+  authenticate,
+  authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'),
+  handle(permissionRequestController.list.bind(permissionRequestController))
+);
 
-// Approve - headmaster only
-router.post('/:id/approve', authenticate, authorize('HEADMASTER', 'ADMINISTRATOR'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.approve(req, res, next));
+router.get(
+  '/students/:studentId',
+  authenticate,
+  authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'),
+  handle(permissionRequestController.listForParent.bind(permissionRequestController))
+);
 
-// Reject - headmaster only
-router.post('/:id/reject', authenticate, authorize('HEADMASTER', 'ADMINISTRATOR'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.reject(req, res, next));
+router.get(
+  '/:id',
+  authenticate,
+  authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'),
+  handle(permissionRequestController.getById.bind(permissionRequestController))
+);
 
-// Cancel - requester can cancel while pending
-router.post('/:id/cancel', authenticate, authorize('PARENT', 'TEACHER', 'HEADMASTER', 'ADMINISTRATOR'), (req: Request, res: Response, next: NextFunction) => permissionRequestController.cancel(req, res, next));
+// Cancel an existing permission.
+// Keep this route only if the corresponding controller method is retained.
+router.patch(
+  '/:id/cancel',
+  authenticate,
+  authorize('HEADMASTER', 'DISCIPLINE_STAFF', 'ADMINISTRATOR'),
+  handle(permissionRequestController.cancel.bind(permissionRequestController))
+);
 
 export default router;
